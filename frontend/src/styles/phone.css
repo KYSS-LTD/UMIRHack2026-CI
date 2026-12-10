@@ -117,6 +117,7 @@
     .turn-bot > .avatar { display: none; }
     .turn { gap: 0; animation: none; }
     .answer .bot-bubble { width: 100%; }
+    .is-active .fold-summary { display: none; min-height: 0; }
     .verdict { padding: 16px; border-radius: 18px; box-shadow: none; animation: none; gap: 12px; }
     .verdict-head { flex-direction: row; }
     .verdict-head .stamp, .verdict-head .eyebrow { display: none; }
