@@ -676,3 +676,36 @@ textarea.code-area { min-height: 300px; font-family: ui-monospace, "Cascadia Mon
 .item .chips { margin-top: 6px; }
 /* открытое меню действий лежит поверх соседних строк списка (у строк своя анимация, и каждая рисуется отдельным слоем) */
 .item:has(.more-list.on), .item:focus-within { position: relative; z-index: 6; }
+
+/* Mobile controls: keep labels readable and every action reachable by touch. */
+@media (max-width: 768px) {
+  button, .btn, header.top nav a, .filepick {
+    min-width: 44px; min-height: 44px; max-width: 100%;
+    white-space: normal; overflow-wrap: anywhere; touch-action: manipulation;
+  }
+  button .icon, .btn .icon { flex-shrink: 0; }
+  .round-btn, .icon-btn, .more-btn, .t-iconbtn, .t-quick {
+    flex-shrink: 0; width: 44px; height: 44px;
+  }
+  .actions, .row, .filter-pop-actions, .case-head, .sec-line { flex-wrap: wrap; }
+  .actions > *, .row > * { min-width: 0; max-width: 100%; }
+  .actions > button:not(.more-btn), .actions > .btn { flex: 1 1 140px; }
+  .more-list { min-width: 0; width: min(240px, calc(100vw - 64px)); }
+  .item .actions .more-list { left: 0; right: auto; }
+  .seg.calm, .case-status .seg.calm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seg.calm button { min-width: 0; }
+  .bulk-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ticket .t-side { min-width: 44px; }
+  .t-quick { opacity: 1; pointer-events: auto; transform: none; }
+  .has-quick .t-time { display: none; }
+  input, select, textarea { min-width: 0; max-width: 100%; font-size: 16px; }
+}
+@media (max-width: 640px) {
+  .island { flex-wrap: wrap; gap: 6px; }
+  header.top .mode-switch { order: 4; flex: 1 1 100%; }
+  header.top nav a { flex: 1; display: flex; justify-content: center; align-items: center; text-align: center; }
+  .brand { flex: 1; }
+  .brand-text { display: none; }
+  .login { padding: 26px 18px 20px; }
+  .sheet { padding: 16px 14px; }
+}

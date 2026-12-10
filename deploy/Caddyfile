@@ -1,0 +1,11 @@
+unixonium.ru {
+    encode zstd gzip
+    request_body {
+        max_size 27MB
+    }
+    reverse_proxy app:8000
+}
+
+www.unixonium.ru {
+    redir https://unixonium.ru{uri} permanent
+}

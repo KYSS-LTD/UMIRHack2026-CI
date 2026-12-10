@@ -1,0 +1,87 @@
+/* Touch targets and wrapping shared by the desk, document viewer and other pages. */
+@layer utilities {
+  .starts { container: starts / inline-size; }
+  @container starts (max-width: 480px) {
+    .starts li.featured .start-line { grid-template-columns: 30px minmax(0, 1fr) 16px; }
+    .starts li.featured .start-q-icon { grid-column: 1; grid-row: 1 / 3; }
+    .starts li.featured .start-q-text { grid-column: 2; grid-row: 1; }
+    .starts li.featured .start-hint { grid-column: 2; grid-row: 2; white-space: normal; }
+    .starts li.featured .start-arrow { grid-column: 3; grid-row: 1 / 3; }
+  }
+  @media (max-width: 768px) {
+    button, .btn, .switch a, .menu-actions a, .toc a, .acc-chip {
+      min-width: 44px;
+      min-height: 44px;
+      max-width: 100%;
+      touch-action: manipulation;
+    }
+    button, .btn { overflow-wrap: anywhere; }
+    button svg, .btn svg { flex-shrink: 0; }
+    .btn, .reply-chip, .tr-chip, .fu, .tour-chip, .viewer-cta {
+      white-space: normal;
+      text-align: center;
+      line-height: 1.35;
+    }
+    .round-btn, .nav .round-btn, .icon-btn, .send, .edit-q, .to-latest,
+    .f-fix, .clause-tools button, .another, .acc-chip {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+    }
+    .row, .v-actions, .dialog-actions, .tour-foot, .quiz-strip-actions,
+    .text-panel > footer { flex-wrap: wrap; min-width: 0; }
+    .row > *, .view-head > *, .acc-actions > * { min-width: 0; max-width: 100%; }
+    .dialog-actions > .btn { flex: 1 1 150px; }
+    .dialog-body { padding: 20px; }
+    .menu-actions span { min-width: 0; overflow-wrap: anywhere; }
+    .theme-switch button, .ts-thumb { height: 44px; }
+    .tool { height: 44px; min-width: 44px; }
+    .viewer-cta { max-width: calc(100% - 24px); bottom: 82px; }
+    .viewer-tools { border-radius: 24px; }
+    .menu li { min-height: 44px; }
+    .desk-chat { max-height: calc(100dvh - 24px); overflow: hidden; }
+    .chat-scroll { overflow-y: auto; }
+    .chat-bar, .quiz-strip { flex-shrink: 0; }
+    .dock { position: relative; bottom: auto; flex: none; margin-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .chat-bar-title small, .quiz-strip { flex-wrap: wrap; }
+    .chat-clear { max-width: 48%; white-space: normal; }
+    .quiz-strip-actions { flex: 1 1 auto; }
+    .ready-doc { flex-wrap: wrap; }
+    .ready-doc > .btn { flex: 1 1 100%; }
+    .fields-head, .process-foot { flex-wrap: wrap; }
+    .clause-tools { position: static; grid-column: 1 / -1; justify-self: end; opacity: 1; transform: none; }
+    .f-editor { grid-template-columns: minmax(0, 1fr) 44px 44px; }
+    .f-editor .f-title { grid-column: 1 / -1; }
+    .tour-foot { gap: 6px; }
+    .tour-foot .grow { display: none; }
+    .tour-foot > button { flex: 1 1 auto; }
+    input, select, textarea { max-width: 100%; }
+  }
+
+  @media (max-width: 640px) {
+    :root { --nav-h: 112px; }
+    .island, .nav[data-compact="true"] .island {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      height: auto;
+      gap: 6px 8px;
+      padding: 6px 8px;
+    }
+    .brand { justify-self: start; }
+    .brand-text { display: none; }
+    .tools { justify-self: end; gap: 6px; }
+    .switch { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; padding: 2px; }
+    .switch a { display: flex; align-items: center; justify-content: center; flex: 1; padding: 6px 10px; white-space: normal; text-align: center; }
+    .nav-progress { left: 16px; right: 16px; }
+    .start-actions > .btn, .submit-actions > .btn, .acc-actions > .btn { flex: 1 1 160px; }
+    .view-head > .row { width: 100%; }
+    .dock-bar { gap: 4px; }
+    .dock-bar > .picker { flex: 1 1 0; }
+    .dock-bar > .grow { display: none; }
+    .dock-bar > .picker .pill-btn { width: 100%; min-width: 0; }
+    .pill-btn span { min-width: 0; }
+    .pill-btn svg { flex: none; }
+    .menu { width: min(290px, calc(100cqw - 52px)); }
+    .text-panel { bottom: 86px; }
+  }
+}
