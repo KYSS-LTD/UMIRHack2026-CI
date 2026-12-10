@@ -38,18 +38,22 @@ export function MobileStart(p: Props) {
     <div className="mobile-start">
       <div className="mobile-intro">
         <p className="eyebrow">Цифровой секретарь</p>
-        <h1>Чем помочь?</h1>
-        <p>Проверю документ, объясню правила и помогу с заявлением.</p>
+        <h1>Покажите документ — получите <em>ответ со ссылкой на пункт</em></h1>
+        <p>Справки, заявления и правила. Всё разберём по порядку.</p>
       </div>
       <section className="mobile-upload" aria-label="Проверить документ">
-        <div className="mobile-upload-title"><span><Icon name="doc" size={23} /></span><div><h2>Проверить документ</h2><p>Фото, скан или PDF до {p.maxMb} МБ</p></div></div>
+        <div className="mobile-upload-title">
+          <div className="mobile-upload-copy"><span className="mobile-case-no">I / Проверка</span><h2>Положите документ<br />на стол</h2><p>Фото, скан или PDF до {p.maxMb} МБ</p></div>
+          <div className="mobile-paper-scene" aria-hidden="true"><div className="sheets"><span className="sheet s1" /><span className="sheet s2" /><span className="sheet s3"><i /><i /><i /><i className="short" /></span></div><i className="mobile-scanner-line" /><span className="mobile-mini-seal"><Icon name="check" size={16} /></span></div>
+        </div>
         <button type="button" className="btn primary" onClick={p.onCamera} disabled={p.busy}><Icon name="camera" size={21} />Сфотографировать</button>
         <button type="button" className="btn mobile-upload-file" onClick={p.onFile} disabled={p.busy}><Icon name="attach" size={19} />Выбрать из файлов</button>
+        <ol className="mobile-ledger" aria-label="Этапы проверки"><li><i>I</i>Читаю</li><li><i>II</i>Проверяю</li><li><i>III</i>Отвечаю</li></ol>
       </section>
       <button type="button" className="mobile-question-card" onClick={p.onQuestion}><span className="mobile-action-icon"><Icon name="chat" size={22} /></span><span><strong>Задать вопрос</strong><small>По документу или Положению</small></span><Icon name="chevronRight" /></button>
       <section className="mobile-forms" aria-label="Помощь с заявлением">
         <h2>Помочь с заявлением</h2>
-        <div><button type="button" onClick={() => p.onSay("Я хочу перевестись")} disabled={p.busy}><Icon name="swap" /><span>Перевестись</span><Icon name="chevronRight" size={15} /></button><button type="button" onClick={() => p.onSay("Как к вам поступить?")} disabled={p.busy}><Icon name="edit" /><span>Поступить</span><Icon name="chevronRight" size={15} /></button></div>
+        <div><button type="button" onClick={() => p.onSay("Я хочу перевестись")} disabled={p.busy}><i aria-hidden="true">II</i><span>Перевестись</span><Icon name="chevronRight" size={15} /></button><button type="button" onClick={() => p.onSay("Как к вам поступить?")} disabled={p.busy}><i aria-hidden="true">III</i><span>Поступить</span><Icon name="chevronRight" size={15} /></button></div>
       </section>
       {p.onExample && <button type="button" className="mobile-example" onClick={p.onExample} disabled={p.busy}><Icon name="eye" size={17} />Посмотреть пример проверки<Icon name="arrowRight" size={15} /></button>}
       <p className="mobile-note">Оценка предварительная. Окончательное решение — за сотрудником деканата.</p>
