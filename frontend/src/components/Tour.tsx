@@ -114,6 +114,15 @@ const BACK_TO_DESK: TourStep = { id: "sections", target: ".nav .switch", title: 
 
 /** Шаги для текущего экрана — только основное; у стола с документом, пустого стола и других страниц они свои. */
 export function tourSteps(route: Route, root: ParentNode = document, ctx: TourContext = {}): TourStep[] {
+  if (root.querySelector(".mobile-tabs")) {
+    const navigation: TourStep = { id: "sections", target: ".mobile-tabs", title: "Разделы всегда под рукой", text: "«Главная» — ваш диалог и документы, «Правила» — поиск по Положению, «Обращения» — статус отправленного заявления. Диалог сохранится при переходе." };
+    if (route === "check") return [
+      { id: "mobile-doc", target: root.querySelector(".mobile-review") ? ".mobile-file-preview" : root.querySelector(".mobile-upload") ? ".mobile-upload" : ".mobile-open-doc", title: "Документ отдельно от ответа", text: "Сфотографируйте лист или выберите файл. Сначала можно посмотреть его ближе, затем запустить проверку. После проверки снимок открывается кнопкой «Документ»." },
+      { id: "mobile-ask", target: ".dock-field", title: "Спрашивайте здесь", text: "Напишите вопрос и нажмите стрелку справа. Без файла отвечу по Положению, с файлом — по его содержимому. Скрепка открывает камеру, файлы и выбор типа документа." },
+      navigation,
+    ];
+    return [...(route === "rules" ? RULES : route === "status" ? STATUS : accountSteps(root)), navigation];
+  }
   if (route === "check") return root.querySelector(".viewer") ? deskWithDocument(root) : emptyDesk(ctx);
   if (route === "rules") return RULES;
   return [...(route === "status" ? STATUS : accountSteps(root)), BACK_TO_DESK];

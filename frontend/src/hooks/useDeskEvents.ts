@@ -3,6 +3,7 @@ import { fileFromClipboard, validateFile } from "../lib/files";
 import { useToast } from "../ui/Toasts";
 
 interface Handlers {
+  enabled?: boolean;
   busy: boolean;
   maxMb: number;
   /** файл брошен на стол или вставлен из буфера */
@@ -22,6 +23,7 @@ export function useDeskEvents(h: Handlers): boolean {
   latest.current = h;
 
   useEffect(() => {
+    if (h.enabled === false) return;
     let depth = 0;
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
     const onEnter = (e: DragEvent) => hasFiles(e) && (depth++, setDragging(true));
@@ -43,6 +45,7 @@ export function useDeskEvents(h: Handlers): boolean {
       if (f && !latest.current.busy) (latest.current.onFile(f), toast.show(`Вставлено из буфера: ${f.name}`, "info"));
     };
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if (e.key === "Escape" && latest.current.busy) latest.current.onCancel();
@@ -62,7 +65,7 @@ export function useDeskEvents(h: Handlers): boolean {
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("keydown", onKey);
     };
-  }, [toast]);
+  }, [toast, h.enabled]);
 
   return dragging;
 }

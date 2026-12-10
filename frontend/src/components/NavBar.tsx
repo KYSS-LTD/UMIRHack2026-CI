@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavScroll } from "../hooks/useNavScroll";
+import { PHONE_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import type { Theme } from "../hooks/useTheme";
 import { useActivity } from "../lib/activity";
 import { emit } from "../lib/bus";
@@ -55,7 +56,7 @@ function ThemeSwitch({ theme, onSet }: { theme: Theme; onSet: (t: Theme) => void
 }
 
 /** Одно меню вместо россыпи кнопок: тема, горячие клавиши, удаление данных и вход для сотрудников. */
-function Menu({ theme, onThemeSet, onHelp, onForget, account }: { theme: Theme; onThemeSet: (t: Theme) => void; onHelp: () => void; onForget: () => void; account?: AccountProps }) {
+function Menu({ theme, onThemeSet, onHelp, onForget, account, mobile, onTour }: { theme: Theme; onThemeSet: (t: Theme) => void; onHelp: () => void; onForget: () => void; account?: AccountProps; mobile: boolean; onTour?: () => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -105,11 +106,12 @@ function Menu({ theme, onThemeSet, onHelp, onForget, account }: { theme: Theme; 
               <span>Войти через Telegram</span>
             </button>
           )}
-          <button type="button" onClick={act(onHelp)}>
+          {mobile && onTour && <button type="button" onClick={act(onTour)}><Icon name="question" size={16} /><span>Как пользоваться</span></button>}
+          {!mobile && <button type="button" onClick={act(onHelp)}>
             <Icon name="keyboard" size={16} />
             <span>Горячие клавиши</span>
             <kbd>?</kbd>
-          </button>
+          </button>}
           <button type="button" className="danger" onClick={act(onForget)}>
             <Icon name="trash" size={16} />
             <span>Удалить мои данные</span>
@@ -131,6 +133,7 @@ function Menu({ theme, onThemeSet, onHelp, onForget, account }: { theme: Theme; 
 }
 
 export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, onTour, tourNew = false, staff = false, account }: Props) {
+  const mobile = useMediaQuery(PHONE_QUERY);
   const { hidden, compact } = useNavScroll();
   const activity = useActivity();
   const island = useRef<HTMLDivElement>(null);
@@ -143,7 +146,7 @@ export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, o
   // логотип: на стол и начать заново — чат очищается (с других страниц стол сначала открывается)
   const home = () => {
     onRoute("check");
-    setTimeout(() => emit("new-desk"), route === "check" ? 0 : 80);
+    if (!mobile) setTimeout(() => emit("new-desk"), route === "check" ? 0 : 80);
   };
 
   // подсветка границы и «свет» следуют за курсором
@@ -156,9 +159,10 @@ export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, o
   };
 
   return (
-    <header className="nav" data-hidden={hidden} data-compact={compact} data-busy={activity.busy}>
+    <>
+    <header className="nav" data-hidden={!mobile && hidden} data-compact={compact} data-busy={activity.busy}>
       <div className="island" ref={island} onPointerMove={onMove}>
-        <a className="brand" href="#/check" onClick={home} aria-label="Онлайн-деканат — на стол, чат очищается" title="На стол и начать заново: чат очищается">
+        <a className="brand" href="#/check" onClick={home} aria-label={mobile ? "Онлайн-деканат — главная" : "Онлайн-деканат — на стол, чат очищается"} title={mobile ? "На главную" : "На стол и начать заново: чат очищается"}>
           <Logo size={36} />
           <span className="brand-text">
             <strong>Онлайн-деканат</strong>
@@ -176,7 +180,7 @@ export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, o
           </span>
         </a>
 
-        <nav className="switch" aria-label="Разделы">
+        {!mobile && <nav className="switch" aria-label="Разделы">
           {TABS.map((t) => (
             <a key={t.id} href={`#/${t.id}`} aria-current={route === t.id ? "page" : undefined} onClick={() => onRoute(t.id)}>
               {t.title}
@@ -187,15 +191,15 @@ export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, o
               Сотрудникам
             </a>
           )}
-        </nav>
+        </nav>}
 
         <div className="tools">
-          {account?.user && (
+          {!mobile && account?.user && (
             <a className="acc-chip" href="#/account" aria-current={route === "account" ? "page" : undefined} aria-label={`Аккаунт: ${account.user.name}`} title={account.user.name} onClick={() => onRoute("account")}>
               {account.user.name.trim().charAt(0).toUpperCase() || "?"}
             </a>
           )}
-          {onTour && (
+          {!mobile && onTour && (
             <button type="button" className="round-btn tour-btn" onClick={onTour} aria-label="Подсказки: как пользоваться" title="Подсказки: как пользоваться" data-new={tourNew || undefined}>
               <Icon name="question" size={16} />
             </button>
@@ -203,7 +207,7 @@ export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, o
           <button type="button" className="round-btn" onClick={onPalette} aria-label="Поиск и команды (Ctrl+K)" title="Поиск и команды (Ctrl+K)">
             <Icon name="search" size={16} />
           </button>
-          <Menu theme={theme} onThemeSet={onThemeSet} onHelp={onHelp} onForget={forget} account={account} />
+          <Menu theme={theme} onThemeSet={onThemeSet} onHelp={onHelp} onForget={forget} account={account} mobile={mobile} onTour={onTour} />
         </div>
 
         <div className="nav-progress" data-on={activity.busy} aria-hidden="true">
@@ -211,5 +215,9 @@ export function NavBar({ route, onRoute, theme, onThemeSet, onPalette, onHelp, o
         </div>
       </div>
     </header>
+    {mobile && <nav className="mobile-tabs" aria-label="Основная навигация">
+      {([{id: "check", title: "Главная", icon: "home"}, {id: "rules", title: "Правила", icon: "book"}, {id: "status", title: "Обращения", icon: "inbox"}] as const).map(t => <a key={t.id} href={`#/${t.id}`} aria-current={route === t.id ? "page" : undefined} onClick={() => onRoute(t.id)}><Icon name={t.icon} size={22} /><span>{t.title}</span></a>)}
+    </nav>}
+    </>
   );
 }

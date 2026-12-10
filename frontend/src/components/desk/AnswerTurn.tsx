@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Turn } from "../../hooks/useDesk";
 import { followUps } from "../../lib/followups";
-import { fieldBoxes, verdictMeta } from "../../lib/format";
+import { fieldBoxes, plural, verdictMeta } from "../../lib/format";
 import type { Box, DocTypeSummary, FieldResult, PartResult, Source } from "../../types";
 import { Icon } from "../../ui/Icon";
 import { Avatar } from "./Avatar";
@@ -11,6 +11,7 @@ import { TypeRail } from "./TypeRail";
 import { VerdictCard } from "./VerdictCard";
 
 interface Props {
+  mobile?: boolean;
   turn: Turn;
   active: boolean;
   types: DocTypeSummary[];
@@ -37,7 +38,11 @@ export function AnswerTurn(p: Props) {
   const { turn } = p;
   const result = turn.result!;
   const meta = verdictMeta(result.answer.verdict, result.answer.intent);
-  const next = useMemo(() => followUps(result, turn.question, p.rules), [result, turn.question, p.rules]);
+  const next = useMemo(() => followUps(result, turn.question, p.rules).slice(0, p.mobile ? 2 : 4), [result, turn.question, p.rules, p.mobile]);
+  const documentCard = <>
+    <TypeRail info={result.doc_type} types={p.types} busy={p.busy} hasFile={!!turn.file} onChoose={p.onChooseType} />
+    <FieldsCard fields={result.fields} activeId={p.activeField} onHover={p.onFieldHover} onSelect={p.onFieldSelect} onCorrect={p.editable ? p.onCorrect : undefined} />
+  </>;
 
   const resolveBoxes = useMemo(
     () => (s: Source): Box[] => {
@@ -93,10 +98,7 @@ export function AnswerTurn(p: Props) {
                 )}
               </p>
             ) : (
-              <>
-                <TypeRail info={result.doc_type} types={p.types} busy={p.busy} hasFile={!!turn.file} onChoose={p.onChooseType} />
-                <FieldsCard fields={result.fields} activeId={p.activeField} onHover={p.onFieldHover} onSelect={p.onFieldSelect} onCorrect={p.editable ? p.onCorrect : undefined} />
-              </>
+              p.mobile ? <details className="mobile-document-fields"><summary><Icon name="layers" /><strong>Данные документа</strong><span>{result.fields.length} {plural(result.fields.length, ["поле", "поля", "полей"])}</span><Icon name="chevronDown" size={16} /></summary><div>{documentCard}</div></details> : documentCard
             )}
           </div>
         </div>

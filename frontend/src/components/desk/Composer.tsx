@@ -4,11 +4,13 @@ import { ACCEPT, validateFile } from "../../lib/files";
 import { formatBytes } from "../../lib/format";
 import type { DocTypeSummary, Suggestion } from "../../types";
 import { Icon } from "../../ui/Icon";
+import { Dialog } from "../../ui/Dialog";
 import { TypePicker } from "./TypePicker";
 
 export interface ComposerHandle {
   focusQuestion: () => void;
   pickFile: () => void;
+  pickCamera: () => void;
 }
 
 interface Props {
@@ -31,6 +33,8 @@ interface Props {
   placeholder?: string;
   /** документ в поле уже проверен: подсказка предлагает уточнить, а не «нажмите Проверить» */
   checked?: boolean;
+  mobile?: boolean;
+  onPreview?: () => void;
 }
 
 const MAX_LEN = 600;
@@ -39,12 +43,14 @@ const MAX_LEN = 600;
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(p, ref) {
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const [attachments, setAttachments] = useState(false);
   const [focused, setFocused] = useState(false);
   const [ph, setPh] = useState(0);
   const thumb = useObjectUrl(p.file);
   const canRun = !!(p.file || p.question.trim());
 
-  useImperativeHandle(ref, () => ({ focusQuestion: () => area.current?.focus(), pickFile: () => picker.current?.click() }));
+  useImperativeHandle(ref, () => ({ focusQuestion: () => area.current?.focus(), pickFile: () => picker.current?.click(), pickCamera: () => camera.current?.click() }));
 
   // поле растёт вместе с текстом, но не больше шести строк
   useLayoutEffect(() => {
@@ -86,7 +92,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(p, r
         <div className="dock-file">
           {thumb ? <img src={thumb} alt="" /> : <span className="pdf-mini">PDF</span>}
           <span className="df-main">
-            <strong title={p.file.name}>{p.file.name}</strong>
+            {p.mobile && p.onPreview ? <button type="button" className="mobile-file-name" onClick={p.onPreview} title="Посмотреть документ">{p.file.name}</button> : <strong title={p.file.name}>{p.file.name}</strong>}
             <small>{formatBytes(p.file.size)}</small>
           </span>
           <button type="button" className="icon-btn" aria-label="Убрать файл" disabled={p.busy} onClick={() => p.onFile(null)}>
@@ -103,7 +109,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(p, r
           maxLength={MAX_LEN}
           aria-label="Вопрос"
           aria-describedby="dock-hint"
-          placeholder=""
+          placeholder={p.mobile ? (p.placeholder ?? (p.file ? "Вопрос к документу…" : "Напишите вопрос…")) : ""}
           onChange={(e) => p.onQuestion(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -113,13 +119,13 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(p, r
               p.onQuestion(p.recall);
               return;
             }
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && canRun && !p.busy) {
+            if (!p.mobile && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && canRun && !p.busy) {
               e.preventDefault();
               p.onSubmit();
             }
           }}
         />
-        {!p.question && (
+        {!p.mobile && !p.question && (
           <span className="ph" key={placeholder} aria-hidden="true">
             {placeholder}
           </span>
@@ -128,10 +134,11 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(p, r
 
       <div className="dock-bar">
         <input ref={picker} type="file" hidden accept={ACCEPT} data-testid="dock-file" onChange={(e) => (accept(e.target.files?.[0]), (e.target.value = ""))} />
-        <button type="button" className="round-btn" aria-label="Прикрепить документ" title="Прикрепить документ" disabled={p.busy} onClick={() => picker.current?.click()}>
+        <input ref={camera} type="file" hidden accept="image/jpeg,image/png" capture="environment" data-testid="dock-camera" onChange={(e) => (accept(e.target.files?.[0]), (e.target.value = ""))} />
+        <button type="button" className="round-btn" aria-label="Прикрепить документ" title="Прикрепить документ" disabled={p.busy} onClick={() => p.mobile ? setAttachments(true) : picker.current?.click()}>
           <Icon name="attach" size={18} />
         </button>
-        <TypePicker value={p.docType} types={p.types} disabled={p.busy} onChange={p.onDocType} />
+        {!p.mobile && <TypePicker value={p.docType} types={p.types} disabled={p.busy} onChange={p.onDocType} />}
         <span className="grow" />
         <span id="dock-hint" className="dock-hint faint">
           {p.question.length > MAX_LEN - 80 ? <span className="tabnum">{p.question.length}/{MAX_LEN}</span> : (step ?? <><kbd>Enter</kbd> — отправить<span className="dock-hint-more">, <kbd>Shift</kbd>+<kbd>Enter</kbd> — новая строка</span></>)}
@@ -147,6 +154,13 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(p, r
           </button>
         )}
       </div>
+      {p.mobile && <Dialog open={attachments} title="Добавить документ" onClose={() => setAttachments(false)} className="mobile-attachment-sheet">
+        <div className="mobile-attach-options">
+          <button type="button" onClick={() => (setAttachments(false), camera.current?.click())}><Icon name="camera" size={24} /><span><strong>Сделать фото</strong><small>Откроется камера телефона</small></span><Icon name="chevronRight" /></button>
+          <button type="button" onClick={() => (setAttachments(false), picker.current?.click())}><Icon name="attach" size={24} /><span><strong>Выбрать файл</strong><small>Фото, скан или PDF</small></span><Icon name="chevronRight" /></button>
+        </div>
+        <div className="mobile-type-setting"><span>Тип документа</span><TypePicker value={p.docType} types={p.types} disabled={p.busy} onChange={p.onDocType} /><small>Обычно определяется автоматически.</small></div>
+      </Dialog>}
     </form>
   );
 });

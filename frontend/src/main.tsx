@@ -15,6 +15,7 @@ import "./styles/overlays.css";
 import "./styles/tour.css";
 import "./styles/polish.css";
 import "./styles/mobile.css";
+import "./styles/phone.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

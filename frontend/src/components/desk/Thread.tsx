@@ -13,6 +13,7 @@ import { ProcessTurn } from "./ProcessTurn";
 import { UserTurn } from "./UserTurn";
 
 interface Props {
+  mobile?: boolean;
   turns: Turn[];
   activeId: string | null;
   types: DocTypeSummary[];
@@ -78,9 +79,12 @@ export function Thread(p: Props) {
   // новая реплика или готовый ответ — плавно прокручиваем диалог вниз
   useEffect(() => {
     if (!lastId) return;
-    const t = setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 80);
+    const t = setTimeout(() => {
+      if (p.mobile && lastPhase === "done" && lastId) document.getElementById(`turn-${lastId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      else end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }, 80);
     return () => clearTimeout(t);
-  }, [lastId, lastPhase]);
+  }, [lastId, lastPhase, p.mobile]);
 
   const asks = (p.rules.length ? p.rules : [DEFAULT_ASK]).slice(0, 3);
   const starters: [string, string][] = [...FORMS, ...asks.map((q): [string, string] => [q, "ответ по Положению"])];
@@ -208,6 +212,7 @@ export function Thread(p: Props) {
           )}
           {t.phase === "done" && !t.chat && t.result && (
             <AnswerTurn
+              mobile={p.mobile}
               turn={t}
               active={t.id === p.activeId}
               types={p.types}

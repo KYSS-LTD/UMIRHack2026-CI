@@ -5,6 +5,7 @@ import type { Box, PagePreview } from "../../types";
 import { renderAnnotated } from "../../lib/annotate";
 import { Icon } from "../../ui/Icon";
 import { useToast } from "../../ui/Toasts";
+import { PHONE_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import { BoxMarks } from "./BoxMarks";
 import { DocStrip } from "./DocStrip";
 import { OcrTextPanel } from "./OcrTextPanel";
@@ -69,6 +70,8 @@ const markTipSeen = () => {
 };
 
 export function PaperViewer(p: Props) {
+  const mobile = useMediaQuery(PHONE_QUERY);
+  const [more, setMore] = useState(false);
   const reduced = useReducedMotion();
   const toast = useToast();
   const imgRef = useRef<HTMLImageElement>(null);
@@ -304,7 +307,7 @@ export function PaperViewer(p: Props) {
         className={`stage ${dragging ? "grabbing" : ""}`}
         tabIndex={0}
         role="application"
-        aria-label="Снимок документа. Колесо мыши — масштаб, перетаскивание — сдвиг; клавиши плюс, минус, ноль и стрелки."
+        aria-label={mobile ? "Снимок документа. Разведите два пальца для увеличения, перемещайте одним пальцем." : "Снимок документа. Колесо мыши — масштаб, перетаскивание — сдвиг; клавиши плюс, минус, ноль и стрелки."}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
@@ -405,7 +408,7 @@ export function PaperViewer(p: Props) {
 
       {tip && !p.scanning && (
         <p className="viewer-tip" role="note">
-          Колесо мыши — масштаб, двойной щелчок — приблизить место
+          {mobile ? "Масштаб — двумя пальцами, перемещение — одним" : "Колесо мыши — масштаб, двойной щелчок — приблизить место"}
         </p>
       )}
 
@@ -413,8 +416,9 @@ export function PaperViewer(p: Props) {
         {[`${iw} × ${ih} px`, p.fileSize ? formatBytes(p.fileSize) : "", p.pages && p.pages.length > 1 ? `стр. ${page + 1} из ${p.pages.length}` : ""].filter(Boolean).join(" · ")}
       </p>
 
+      {mobile && p.pages && p.pages.length > 1 && <label className="mobile-page-picker">Страница <select aria-label="Страница документа" value={page} onChange={e => setPage(Number(e.target.value))}>{p.pages.map((im, i) => <option key={im.page} value={i}>{i + 1}</option>)}</select> из {p.pages.length}</label>}
       <div className="viewer-tools" role="toolbar" aria-label="Управление снимком">
-        {p.pages && p.pages.length > 1 && (
+        {!mobile && p.pages && p.pages.length > 1 && (
           <div className="pager" role="group" aria-label="Страницы">
             {p.pages.map((im, i) => (
               <button key={im.page} type="button" className={i === page ? "on" : ""} aria-pressed={i === page} title={`Страница ${i + 1} (PageUp / PageDown)`} onClick={() => setPage(i)}>
@@ -435,27 +439,31 @@ export function PaperViewer(p: Props) {
         <button type="button" className="tool" aria-label="Вписать лист" title="Вписать лист (0)" onClick={() => fly(fitView())}>
           <Icon name="fit" />
         </button>
+        {mobile && <button type="button" className="tool" aria-expanded={more} aria-label="Ещё действия с документом" onClick={() => setMore(v => !v)}><Icon name="layers" /></button>}
+        <div className={mobile ? "viewer-more" : "viewer-extra-tools"} hidden={mobile && !more}>
         {p.allBoxes.length > 0 && (
-          <button type="button" className={`tool wide ${p.showAll ? "on" : ""}`} aria-pressed={p.showAll} onClick={p.onToggleAll} title="Показать рамки всех найденных полей">
+          <button type="button" className={`tool wide ${p.showAll ? "on" : ""}`} aria-pressed={p.showAll} onClick={() => (setMore(false), p.onToggleAll())} title="Показать рамки всех найденных полей">
             <Icon name="eye" />
             <span>Все поля</span>
           </button>
         )}
         {p.text && (
-          <button type="button" className={`tool wide ${showText ? "on" : ""}`} aria-pressed={showText} onClick={() => setShowText((v) => !v)} title="Распознанный текст: прочитать, найти, скопировать, скачать">
+          <button type="button" className={`tool wide ${showText ? "on" : ""}`} aria-pressed={showText} onClick={() => (setMore(false), setShowText((v) => !v))} title="Распознанный текст: прочитать, найти, скопировать, скачать">
             <Icon name="doc" />
             <span>Текст</span>
           </button>
         )}
-        <button type="button" className={`tool wide ${enhance ? "on" : ""}`} aria-pressed={enhance} onClick={() => setEnhance((v) => !v)} title="Повысить контраст: поможет прочитать бледный или тёмный снимок">
+        <button type="button" className={`tool wide ${enhance ? "on" : ""}`} aria-pressed={enhance} onClick={() => (setMore(false), setEnhance((v) => !v))} title="Повысить контраст: поможет прочитать бледный или тёмный снимок">
           <Icon name="contrast" />
           <span>Контраст</span>
         </button>
         {src && (
-          <button type="button" className="tool" onClick={save} aria-label="Сохранить снимок с подсветкой" title="Сохранить снимок с подсветкой (PNG)">
+          <button type="button" className="tool" onClick={() => { setMore(false); void save(); }} aria-label="Сохранить снимок с подсветкой" title="Сохранить снимок с подсветкой (PNG)">
             <Icon name="download" />
+            {mobile && <span>Сохранить снимок</span>}
           </button>
         )}
+        </div>
       </div>
     </section>
   );

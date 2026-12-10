@@ -6,6 +6,8 @@ import { NavBar, type Route } from "./components/NavBar";
 import { Tour } from "./components/Tour";
 import { AccountProvider, useAccount } from "./hooks/useAccount";
 import { useFetch } from "./hooks/useFetch";
+import { PHONE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
+import { useMobileViewport } from "./hooks/useMobileViewport";
 import { useTheme } from "./hooks/useTheme";
 import { useBus } from "./lib/bus";
 import { pickDemo } from "./lib/demo";
@@ -43,6 +45,8 @@ const SHORTCUTS: [string, string][] = [
 export const staffCanEdit = (h: Health | null | undefined): boolean => !!h?.admin?.authenticated && (h.can_edit ?? h.allow_edit ?? false);
 
 function Shell() {
+  const mobile = useMediaQuery(PHONE_QUERY);
+  useMobileViewport(mobile);
   const theme = useTheme();
   const [hash, setHash] = useState(() => parseHash(location.hash));
   const [help, setHelp] = useState(false);
@@ -96,6 +100,10 @@ function Shell() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  useEffect(() => {
+    if (mobile) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [mobile, hash.route]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -179,8 +187,8 @@ function Shell() {
             )}
           </p>
         )}
-        <div className="route-body" key={hash.route}>
-          {hash.route === "check" && <CheckView types={typeList} samples={samples.data ?? []} health={health.data} onOpenClause={openClause} />}
+        <div className="route-body">
+          <div className="desk-route" hidden={hash.route !== "check"}><CheckView active={hash.route === "check"} types={typeList} samples={samples.data ?? []} health={health.data} onOpenClause={openClause} /></div>
           {hash.route === "rules" && <RegulationView focusClause={hash.clause} editable={editable} />}
           {hash.route === "status" && <StatusView initialId={hash.clause} />}
           {hash.route === "account" && <AccountView />}

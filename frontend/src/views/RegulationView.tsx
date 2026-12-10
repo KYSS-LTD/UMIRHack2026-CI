@@ -6,6 +6,7 @@ import { Icon } from "../ui/Icon";
 import { clauseNo, plural } from "../lib/format";
 import { linkRefs } from "../lib/refs";
 import { useToast } from "../ui/Toasts";
+import { PHONE_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 
 /** Подсвечивает совпадения запроса в тексте пункта. */
 export function highlightText(text: string, query: string): (string | { hit: string })[] {
@@ -62,6 +63,8 @@ function headline(name: string, clauses: Clause[]): string {
 }
 
 export function RegulationView({ focusClause, editable }: { focusClause: string | null; editable: boolean }) {
+  const mobile = useMediaQuery(PHONE_QUERY);
+  const [tocOpen, setTocOpen] = useState(false);
   const { data, error, loading, reload } = useRegulation();
   const toast = useToast();
   const [query, setQuery] = useState("");
@@ -146,7 +149,7 @@ export function RegulationView({ focusClause, editable }: { focusClause: string 
         <div>
           <p className="eyebrow">База знаний</p>
           <h1>Положение</h1>
-          <p className="muted">{data ? headline(data.name, data.clauses) : "Загружаю…"}</p>
+          <p className="muted">{mobile ? "Найдите правило по теме или номеру пункта" : data ? headline(data.name, data.clauses) : "Загружаю…"}</p>
         </div>
         {editable && (
           <div className="row">
@@ -175,16 +178,17 @@ export function RegulationView({ focusClause, editable }: { focusClause: string 
               </i>
             </p>
           )}
-          <ol role="list">
+          {mobile && <button type="button" className="mobile-toc-toggle" aria-expanded={tocOpen} onClick={() => setTocOpen(v => !v)}><Icon name="book" size={17} />Разделы Положения<Icon name="chevronDown" size={17} /></button>}
+          {(!mobile || tocOpen) && <ol role="list">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className={activeSec === s.id ? "on" : ""} onClick={(e) => (e.preventDefault(), document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" }))}>
+                <a href={`#${s.id}`} className={activeSec === s.id ? "on" : ""} onClick={(e) => { e.preventDefault(); setTocOpen(false); requestAnimationFrame(() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>
                   <span>{s.title}</span>
                   <small className="tabnum">{s.clauses.length}</small>
                 </a>
               </li>
             ))}
-          </ol>
+          </ol>}
         </aside>
 
         <div className="clauses">

@@ -1,6 +1,8 @@
 const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
 const PATHS = {
+  home: ["M3 11l9-8 9 8", "M5 10v11h5v-7h4v7h5V10"],
+  chat: ["M4 4h16v12H9l-5 4z", "M8 8h8M8 12h5"],
   attach: ["M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"],
   send: ["M12 19V5", "M5 12l7-7 7 7"],
   stop: ["M7 7h10v10H7z"],

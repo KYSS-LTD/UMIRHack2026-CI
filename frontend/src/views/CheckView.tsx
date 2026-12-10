@@ -3,6 +3,7 @@ import { api, ApiError } from "../api";
 import { ClauseDrawer } from "../components/ClauseDrawer";
 import { ChatBar } from "../components/desk/ChatBar";
 import { Composer, type ComposerHandle } from "../components/desk/Composer";
+import { MobileStart } from "../components/desk/MobileStart";
 import type { Highlight } from "../components/desk/highlight";
 import { PaperViewer } from "../components/desk/PaperViewer";
 import { Thread } from "../components/desk/Thread";
@@ -14,6 +15,7 @@ import { useDeskActivity } from "../hooks/useDeskActivity";
 import { useDeskEvents } from "../hooks/useDeskEvents";
 import { useFetch } from "../hooks/useFetch";
 import { useHistory } from "../hooks/useHistory";
+import { PHONE_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import { useStage } from "../hooks/useStage";
 import { useBus } from "../lib/bus";
 import { pickDemo } from "../lib/demo";
@@ -23,7 +25,7 @@ import { isPdf } from "../lib/files";
 import { fieldBoxes } from "../lib/format";
 import { aboutRegulation, suggestionsFor } from "../lib/suggestions";
 import { AUTO_TYPE, type Box, type DialogState, type DocTypeSummary, type FieldResult, GENERIC_TYPE, type Health, type PartResult, type SampleItem, type Source, type SubmitResult } from "../types";
-import { ConfirmDialog } from "../ui/Dialog";
+import { ConfirmDialog, Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { Portal } from "../ui/Portal";
 import { useToast } from "../ui/Toasts";
@@ -34,11 +36,15 @@ interface Props {
   samples: SampleItem[];
   health: Health | null;
   onOpenClause: (ref: string) => void;
+  active?: boolean;
 }
 
 const isNarrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 1099px)").matches;
 
-export function CheckView({ types, samples, health, onOpenClause }: Props) {
+export function CheckView({ types, samples, health, onOpenClause, active = true }: Props) {
+  const mobile = useMediaQuery(PHONE_QUERY);
+  const [documentOpen, setDocumentOpen] = useState(false);
+  const [restart, setRestart] = useState(false);
   const toast = useToast();
   const desk = useDesk();
   const assistant = useAssistant();
@@ -312,11 +318,11 @@ export function CheckView({ types, samples, health, onOpenClause }: Props) {
   });
 
   // файл можно бросить на любое место стола, вставить из буфера; Esc отменяет проверку; «/» — к вопросу
-  const dragging = useDeskEvents({ busy, maxMb, onFile: setFile, onCancel: desk.cancel, onFocusQuestion: () => composer.current?.focusQuestion() });
+  const dragging = useDeskEvents({ enabled: active, busy, maxMb, onFile: setFile, onCancel: desk.cancel, onFocusQuestion: () => composer.current?.focusQuestion() });
 
   const typeTitle = (id: string) => (id === GENERIC_TYPE ? "Другой документ" : (types.find((t) => t.id === id)?.title ?? id));
 
-  const flyToStage = () => isNarrow() && stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const flyToStage = () => mobile ? setDocumentOpen(true) : isNarrow() && stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const focusSource = (turn: Turn, s: Source, boxes: Box[]) => {
     setActiveId(turn.id);
@@ -364,10 +370,43 @@ export function CheckView({ types, samples, health, onOpenClause }: Props) {
   const suggestions = quiz ? [] : aboutRegulation(suggestionsFor(types, docType, deskTurn?.result?.doc_type.id, rules.data?.rules ?? [], assistant.ready), !!file);
   const ruleTexts = useMemo(() => new Set((rules.data?.rules ?? []).map((r) => r.text)), [rules.data]);
 
+  const documentViewer = (
+    <PaperViewer
+            src={subjectUrl ?? pdfPreview?.data_url ?? null}
+            fileSize={subjectFile?.size}
+            text={subjectResult?.ocr.text?.trim() || undefined}
+            onFindText={
+              stageTurn?.file
+                ? (phrase) => void submit({ file: stageTurn.file as File | null, question: `Где на документе «${phrase.replace(/[«»“”"]/g, " ").replace(/\s+/g, " ").trim()}»?`, docType: stageTurn.docType, direct: true })
+                : undefined
+            }
+            srcSize={!subjectUrl && pdfPreview ? { w: pdfPreview.width, h: pdfPreview.height } : null}
+            pages={subjectResult?.images?.length ? subjectResult.images : scanning ? lastPages : null}
+            fileName={subjectName}
+            pdf={!!subjectFile && isPdf({ name: subjectName, type: subjectFile.type })}
+            scanning={!!scanning}
+            progress={progress}
+            stageLabel={stageLabel}
+            highlight={highlight}
+            hover={hover}
+            allBoxes={allBoxes}
+            showAll={showAll}
+            revealKey={`${stageTurn?.id}:${stageTurn?.phase}`}
+            onToggleAll={() => setShowAll((v) => !v)}
+            onClear={() => (setHighlight(null), setActiveField(null))}
+            docs={docs}
+            activeDoc={activeDoc}
+            busy={busy}
+            onSelectDoc={selectDoc}
+            onAnother={() => composer.current?.pickFile()}
+            cta={composerFileIsNew && !busy ? { label: question.trim() ? "Проверить с моим вопросом" : "Проверить документ целиком", onClick: () => { setDocumentOpen(false); void submit(); } } : null}
+          />
+  );
+
   return (
-    <div className="desk">
+    <div className="desk" data-mobile={mobile}>
       <section className="desk-chat" aria-label="Диалог">
-        {turns.length > 0 && <ChatBar count={turns.filter((t) => !t.botOnly).length} busy={busy} quiz={quiz} onClear={clearChat} onStop={() => say("Прекратить анкету")} docName={deskTurn?.fileName || undefined} typeTitle={deskTurn?.result?.doc_type.title} />}
+        {turns.length > 0 && (mobile ? <div className="mobile-chat-toolbar"><div><strong>{busy ? "Секретарь отвечает…" : quiz ? "Составляем заявление" : "Ваш диалог"}</strong><small>{quiz ? "Отвечайте на вопросы по одному" : "Документы и ответы остаются здесь"}</small></div>{hasSubject && <button type="button" className="mobile-open-doc" onClick={() => setDocumentOpen(true)}><Icon name="doc" size={17} />Документ</button>}<button type="button" className="icon-btn" aria-label="Начать новый диалог" onClick={() => setRestart(true)}><Icon name="plus" size={20} /></button></div> : <ChatBar count={turns.filter((t) => !t.botOnly).length} busy={busy} quiz={quiz} onClear={clearChat} onStop={() => say("Прекратить анкету")} docName={deskTurn?.fileName || undefined} typeTitle={deskTurn?.result?.doc_type.title} />)}
         <div
           className="chat-scroll"
           ref={scrollRef}
@@ -376,7 +415,21 @@ export function CheckView({ types, samples, health, onOpenClause }: Props) {
             setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 260);
           }}
         >
-          <Thread
+          {mobile && (!turns.length || composerFileIsNew) ? <MobileStart
+            file={file}
+            preview={subjectUrl ?? pdfPreview?.data_url ?? null}
+            maxMb={maxMb}
+            busy={busy}
+            onCamera={() => composer.current?.pickCamera()}
+            onFile={() => composer.current?.pickFile()}
+            onQuestion={() => composer.current?.focusQuestion()}
+            onSay={say}
+            onPreview={() => setDocumentOpen(true)}
+            onRemove={() => setFile(null)}
+            onCheck={() => void submit()}
+            onExample={samples.length ? () => { const demo = pickDemo(samples); if (demo) void loadSample(demo); } : undefined}
+          /> : <Thread
+            mobile={mobile}
             turns={turns}
             activeId={activeTurn?.id ?? null}
             types={types}
@@ -428,7 +481,7 @@ export function CheckView({ types, samples, health, onOpenClause }: Props) {
                   }
                 : undefined
             }
-          />
+          />}
         </div>
         {away && turns.length > 0 && (
           <button type="button" className="to-latest" aria-label="К последнему сообщению" title="К последнему сообщению" onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })}>
@@ -436,6 +489,8 @@ export function CheckView({ types, samples, health, onOpenClause }: Props) {
           </button>
         )}
         <Composer
+          mobile={mobile}
+          onPreview={() => setDocumentOpen(true)}
           ref={composer}
           file={file}
           question={question}
@@ -456,44 +511,15 @@ export function CheckView({ types, samples, health, onOpenClause }: Props) {
         />
       </section>
 
-      <section className={`desk-stage ${hasSubject ? "has-subject" : "is-empty"}`} ref={stageRef} aria-label="Стол с документом">
-        {hasSubject ? (
-          <PaperViewer
-            src={subjectUrl ?? pdfPreview?.data_url ?? null}
-            fileSize={subjectFile?.size}
-            text={subjectResult?.ocr.text?.trim() || undefined}
-            onFindText={
-              stageTurn?.file
-                ? (phrase) => void submit({ file: stageTurn.file as File | null, question: `Где на документе «${phrase.replace(/[«»“”"]/g, " ").replace(/\s+/g, " ").trim()}»?`, docType: stageTurn.docType, direct: true })
-                : undefined
-            }
-            srcSize={!subjectUrl && pdfPreview ? { w: pdfPreview.width, h: pdfPreview.height } : null}
-            pages={subjectResult?.images?.length ? subjectResult.images : scanning ? lastPages : null}
-            fileName={subjectName}
-            pdf={!!subjectFile && isPdf({ name: subjectName, type: subjectFile.type })}
-            scanning={!!scanning}
-            progress={progress}
-            stageLabel={stageLabel}
-            highlight={highlight}
-            hover={hover}
-            allBoxes={allBoxes}
-            showAll={showAll}
-            revealKey={`${stageTurn?.id}:${stageTurn?.phase}`}
-            onToggleAll={() => setShowAll((v) => !v)}
-            onClear={() => (setHighlight(null), setActiveField(null))}
-            docs={docs}
-            activeDoc={activeDoc}
-            busy={busy}
-            onSelectDoc={selectDoc}
-            onAnother={() => composer.current?.pickFile()}
-            cta={composerFileIsNew && !busy ? { label: question.trim() ? "Проверить с моим вопросом" : "Проверить документ целиком", onClick: () => void submit() } : null}
-          />
-        ) : (
+      {!mobile && <section className={`desk-stage ${hasSubject ? "has-subject" : "is-empty"}`} ref={stageRef} aria-label="Стол с документом">
+        {hasSubject ? documentViewer : (
           <Tray maxMb={maxMb} dragging={dragging} busy={busy} onFile={setFile} onError={(m) => toast.show(m, "error")} />
         )}
-      </section>
+      </section>}
 
       <Portal>
+        {mobile && <Dialog open={documentOpen && active} title="Ваш документ" onClose={() => setDocumentOpen(false)} className="mobile-document-dialog"><section className="desk-stage has-subject" ref={stageRef} aria-label="Стол с документом">{documentViewer}</section></Dialog>}
+        <ConfirmDialog open={restart} title="Начать новый диалог?" message="Текущий диалог, анкета и выбранный документ будут очищены. Отправленные обращения сохранятся." confirmLabel="Начать заново" onConfirm={() => (setRestart(false), clearChat())} onCancel={() => setRestart(false)} />
         <ConfirmDialog
           open={forgetting}
           title="Удалить мои данные?"
