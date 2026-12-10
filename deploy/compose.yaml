@@ -13,6 +13,8 @@ services:
       DEKANAT_TELEGRAM_MODE: polling
       OMP_THREAD_LIMIT: "1"
       OPENBLAS_NUM_THREADS: "1"
+      # Only the proxy reaches port 8000; preserve the real client IP and HTTPS scheme.
+      FORWARDED_ALLOW_IPS: "*"
     volumes:
       - storage:/app/data/storage
       - output:/app/data/output
