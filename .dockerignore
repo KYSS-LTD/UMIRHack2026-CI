@@ -11,6 +11,9 @@ frontend/node_modules
 .env
 .env.*
 .telegram-token
+**/.env
+**/.env.*
+**/.telegram-token
 
 data/storage
 data/output
