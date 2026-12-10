@@ -9,6 +9,7 @@ import { NextSteps } from "./NextSteps";
 import { SubmitPanel } from "./SubmitPanel";
 
 interface Props {
+  mobile?: boolean;
   turn: Turn;
   /** последняя реплика ленты: только у неё быстрые ответы и кнопка «Сформировать документ» */
   latest: boolean;
@@ -23,6 +24,14 @@ interface Props {
 }
 
 const TONE: Record<string, string> = { error: "bad", clarify: "ask", done: "ok", cancelled: "quiet" };
+
+/** Structure the known offer; unfamiliar server copy keeps its original rendering. */
+function parseOffer(text: string) {
+  const m = text.match(/^Похоже, вы хотите (.+?)\. Могу провести короткую анкету \((\d+) основных вопросов\) и подготовить заявление в виде DOCX-файла\. (.+?)\n\nНачнём\? Ответьте «да» или «нет»\.$/s);
+  if (!m) return null;
+  const subject = m[1] === "перевестись к нам" ? "о переводе" : m[1] === "поступить к нам" ? "о зачислении" : "для деканата";
+  return { subject, count: m[2], note: m[3] };
+}
 
 /** «Вопрос 3 из 6»: отметки пройденных вопросов, текущий — пульсирует. */
 function QuizMeter({ n, total, label }: { n: number; total: number; label: string }) {
@@ -164,14 +173,36 @@ export function DialogTurn(p: Props) {
   const generating = p.latest && p.dialog?.state === "document_generation";
   const options = reply.options.filter((o) => !(generating && o === "Сформировать документ"));
   const tone = TONE[reply.kind] ?? "";
+  const offer = p.mobile && reply.kind === "offer" ? parseOffer(reply.text) : null;
 
   return (
     <article className={`turn turn-bot memo-turn ${tone}`}>
       <Avatar />
       <div className="bubble bot-bubble">
-        {(q.intro || reply.progress || review || q.body) && (
-          <div className={`memo ${tone}`} role={reply.kind === "error" ? "alert" : undefined}>
-            {q.intro && <p className="memo-intro">{q.intro}</p>}
+        {offer ? (
+          <section className="memo mobile-offer" aria-label="Подготовка заявления">
+            <header className="offer-heading">
+              <div>
+                <p className="eyebrow">Секретарь · подготовка документов</p>
+                <h2>Заявление<br /> <em>{offer.subject}</em></h2>
+              </div>
+              <span className="offer-document" aria-hidden="true"><Icon name="doc" size={28} /><b>DOCX</b></span>
+            </header>
+            <div className="offer-facts"><span><b>{offer.count}</b> основных вопросов</span><i aria-hidden="true" /><span>Файл <b>DOCX</b></span></div>
+            <p className="offer-description">Задам вопросы по порядку и соберу ваши ответы в заявление.</p>
+            <p className="offer-note">{offer.note}</p>
+            {p.latest && options.length > 0 && (
+              <div className="offer-actions" role="group" aria-label="Быстрые ответы">
+                {options.map((o, i) => <button key={o} type="button" className={i === 0 ? "btn primary" : "offer-later"} disabled={p.busy} onClick={() => p.onReply(o)}>
+                  {o === "Да, начать" ? <>Начать анкету <Icon name="arrowRight" size={18} /></> : o === "Нет" ? "Не сейчас" : o}
+                </button>)}
+              </div>
+            )}
+          </section>
+        ) : (q.intro || reply.progress || review || q.body) && (
+          <div className={`memo ${tone} ${p.mobile && reply.progress ? "mobile-quiz-card" : ""}`} role={reply.kind === "error" ? "alert" : undefined}>
+            {p.mobile && !reply.progress && <p className="mobile-memo-author"><Avatar size={24} /> Секретарь деканата</p>}
+            {q.intro && (p.mobile && reply.progress ? <details className="mobile-quiz-help"><summary>Как заполнять анкету <Icon name="chevronDown" size={14} /></summary><p>{q.intro}</p></details> : <p className="memo-intro">{q.intro}</p>)}
             {reply.progress && <QuizMeter n={reply.progress[0]} total={reply.progress[1]} label={q.label} />}
             {review ? (
               <Review sheet={review} />
@@ -184,7 +215,7 @@ export function DialogTurn(p: Props) {
             )}
           </div>
         )}
-        {p.latest && options.length > 0 && (
+        {!offer && p.latest && options.length > 0 && (
           <div className="replies" role="group" aria-label="Быстрые ответы">
             {options.map((o, i) => (
               <button key={o} type="button" className="reply-chip" disabled={p.busy} style={{ ["--i" as string]: i }} onClick={() => p.onReply(o)}>

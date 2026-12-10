@@ -151,9 +151,14 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 16px 72px; animation: route
 #panel { transition: min-height 320ms var(--glide); }
 
 /* вкладки — закладки журнала: тонкая линейка, под активной — чернильная черта; счётчики */
-.ledger-tabs { position: relative; display: flex; gap: 2px; overflow-x: auto; margin: 0 0 22px; border-bottom: 1px solid var(--line-strong); scrollbar-width: none; }
+.ledger-nav { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; margin-bottom: 22px; }
+.ledger-tabs { position: relative; display: flex; flex: 1; min-width: 0; gap: 2px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line-strong); scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: 8px; -webkit-overflow-scrolling: touch; }
+.ledger-scroll { display: none; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); color: var(--ink); font-size: 19px; box-shadow: none; }
+.ledger-nav.has-overflow .ledger-scroll { display: grid; place-items: center; }
+.ledger-scroll:disabled { opacity: .3; }
+.ledger-scroll:hover:not(:disabled) { transform: none; background: var(--surface); }
 .ledger-tabs::-webkit-scrollbar { display: none; }
-.ledger-tabs button { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px 12px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-3); font-weight: 650; transition: color 220ms ease; animation: tab-in 520ms var(--spring) both; }
+.ledger-tabs button { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px 12px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-3); font-weight: 650; white-space: nowrap; overflow-wrap: normal; transition: color 220ms ease; animation: tab-in 520ms var(--spring) both; }
 .ledger-tabs button:hover:not(:disabled) { color: var(--ink); background: none; transform: none; box-shadow: none; }
 .ledger-tabs button[aria-selected="true"] { color: var(--ink); }
 /* рамка фокуса внутри закладки: снаружи её обрезает прокручиваемая полоса вкладок (получались синие «столбики» по бокам) */
@@ -704,8 +709,13 @@ textarea.code-area { min-height: 300px; font-family: ui-monospace, "Cascadia Mon
   .island { flex-wrap: wrap; gap: 6px; }
   header.top .mode-switch { order: 4; flex: 1 1 100%; }
   header.top nav a { flex: 1; display: flex; justify-content: center; align-items: center; text-align: center; }
-  .brand { flex: 1; }
-  .brand-text { display: none; }
+  .brand { flex: 1; min-width: 0; gap: 8px; padding-right: 0; }
+  .brand img { width: 36px; height: 36px; }
+  .brand-text { display: grid; min-width: 0; }
+  .brand-text strong { font-size: clamp(14px, 3.9vw, 18px); white-space: nowrap; }
+  .brand-text small { font-size: 10px; }
+  #btn-logout { width: 44px; height: 44px; padding: 0; }
+  .ledger-tabs button { white-space: nowrap; overflow-wrap: normal; }
   .login { padding: 26px 18px 20px; }
   .sheet { padding: 16px 14px; }
 }

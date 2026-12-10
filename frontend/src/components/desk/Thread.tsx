@@ -199,6 +199,7 @@ export function Thread(p: Props) {
           {t.phase === "running" && (t.chat ? <TypingTurn /> : <ProcessTurn turn={t} onCancel={p.onCancel} />)}
           {t.phase === "done" && t.chat && t.reply && (
             <DialogTurn
+              mobile={p.mobile}
               turn={t}
               latest={t.id === lastId}
               busy={p.busy}

@@ -174,6 +174,23 @@ describe("DialogTurn", () => {
     expect(screen.queryByRole("group", { name: "Быстрые ответы" })).not.toBeInTheDocument();
   });
 
+  it("keeps consent and the disclaimer in the mobile questionnaire card", async () => {
+    const onReply = vi.fn();
+    const note = "Анкета нужна только для подготовки заявления. Решение о переводе или зачислении принимает деканат.";
+    const r = reply({ kind: "offer", text: `Похоже, вы хотите перевестись к нам. Могу провести короткую анкету (6 основных вопросов) и подготовить заявление в виде DOCX-файла. ${note}\n\nНачнём? Ответьте «да» или «нет».`, options: ["Да, начать", "Нет"] });
+    const { rerender } = render(<DialogTurn {...base} mobile turn={chatTurn(r)} latest onReply={onReply} />);
+    expect(screen.getByRole("heading", { name: /Заявление о переводе/ })).toBeInTheDocument();
+    expect(screen.getByText(note)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Начать анкету/ }));
+    expect(onReply).toHaveBeenLastCalledWith("Да, начать");
+    await userEvent.click(screen.getByRole("button", { name: "Не сейчас" }));
+    expect(onReply).toHaveBeenLastCalledWith("Нет");
+    rerender(<DialogTurn {...base} mobile turn={chatTurn(r)} latest={false} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    rerender(<DialogTurn {...base} mobile turn={chatTurn({ ...r, text: "Новый текст предложения" })} latest />);
+    expect(screen.getAllByText("Новый текст предложения").length).toBeGreaterThan(0);
+  });
+
   it("renders the review as a sheet", () => {
     const r = reply({ kind: "review", state: "review", text: "Проверьте собранные данные:\n1. ФИО: Иванов Иван\n2. Текущий курс: 2\nВсё верно?", options: ["Верно", "Исправить"] });
     const { container } = render(<DialogTurn {...base} dialog={dialog("review")} turn={chatTurn(r)} latest />);

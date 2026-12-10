@@ -335,7 +335,7 @@ function renderTabs() {
     });
     tabs.appendChild(b);
   });
-  requestAnimationFrame(moveIndicator);
+  requestAnimationFrame(() => { moveIndicator(); revealTab(); });
 }
 
 function selectTab(id) {
@@ -348,10 +348,37 @@ function selectTab(id) {
     x.setAttribute("tabindex", on ? "0" : "-1");
   }
   moveIndicator();
+  revealTab();
   render();
 }
 
+/** Scroll the rail only: selecting a section must not move the whole page. */
+function revealTab() {
+  const tabs = $("tabs");
+  const active = tabs.querySelector('button[aria-selected="true"]');
+  if (!active) return;
+  const left = active.offsetLeft - 8;
+  const right = active.offsetLeft + active.offsetWidth + 8;
+  if (left < tabs.scrollLeft) tabs.scrollTo({ left, behavior: REDUCED ? "auto" : "smooth" });
+  else if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollTo({ left: right - tabs.clientWidth, behavior: REDUCED ? "auto" : "smooth" });
+}
+
+function updateTabScroll() {
+  const tabs = $("tabs");
+  const nav = $("ledger-nav");
+  // Compare with the whole row so controls do not cause their own overflow.
+  const overflow = tabs.scrollWidth > nav.clientWidth + 1;
+  nav.classList.toggle("has-overflow", overflow);
+  $("tabs-prev").disabled = tabs.scrollLeft <= 1;
+  $("tabs-next").disabled = tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 1;
+}
+$("tabs").addEventListener("scroll", updateTabScroll, { passive: true });
+for (const [id, direction] of [["tabs-prev", -1], ["tabs-next", 1]]) {
+  $(id).addEventListener("click", () => $("tabs").scrollBy({ left: direction * Math.max(120, $("tabs").clientWidth * .75), behavior: REDUCED ? "auto" : "smooth" }));
+}
+
 function moveIndicator() {
+  updateTabScroll();
   const tabs = $("tabs");
   const active = tabs.querySelector('button[aria-selected="true"]');
   const ind = tabs.querySelector(".tab-ind");
@@ -359,7 +386,7 @@ function moveIndicator() {
   ind.style.width = `${active.offsetWidth}px`;
   ind.style.transform = `translateX(${active.offsetLeft}px)`;
 }
-window.addEventListener("resize", moveIndicator);
+window.addEventListener("resize", () => { moveIndicator(); revealTab(); });
 
 async function refreshCounts() {
   const info = await api("GET", "/api/admin/info");
@@ -374,6 +401,7 @@ async function refreshCounts() {
     if (n) b.appendChild(el("em", `count${id === "tickets" ? " hot" : ""}`, String(n)));
   }
   moveIndicator();
+  revealTab();
   renderSummary(info);
   return info;
 }
